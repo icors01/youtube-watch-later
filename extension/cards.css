@@ -1,0 +1,48 @@
+.wl-video-card {
+  position: relative;
+}
+
+.wl-video-card > .wl-card-button {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 6px;
+  left: 6px;
+  width: 38px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #888;
+  border-radius: 5px;
+  background: #212121;
+  color: white;
+  font: 21px / 1 Arial, sans-serif;
+  cursor: pointer;
+  visibility: hidden;
+}
+
+ytd-playlist-panel-video-renderer.wl-video-card > .wl-card-button {
+  width: 32px;
+  height: 30px;
+  font-size: 18px;
+  inset-block-start: 50%;
+  left: auto;
+  inset-inline-end: 44px;
+  transform: translateY(-50%);
+}
+
+
+.wl-video-card:hover > .wl-card-button,
+.wl-video-card:focus-within > .wl-card-button {
+  visibility: visible;
+}
+
+.wl-card-button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.wl-video-card > .wl-card-button:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  visibility: visible;
+}

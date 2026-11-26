@@ -1,43 +1,37 @@
 const savingTabs = new Set();
-const defaultTitle = 'Save to YouTube Watch Later';
 
-chrome.action.onClicked.addListener(async (tab) => {
-  const tabId = tab.id;
-  if (tabId === undefined || savingTabs.has(tabId)) return;
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type !== 'save-current-video') return;
+
+  const tabId = sender.tab?.id;
+  const videoId = getVideoId(sender.url);
+  if (sender.frameId !== 0 || tabId === undefined || !videoId || videoId !== message.videoId) {
+    sendResponse('The video changed. Click again to save the current video.');
+    return;
+  }
+  if (savingTabs.has(tabId)) {
+    sendResponse('A Watch Later save is already in progress.');
+    return;
+  }
 
   savingTabs.add(tabId);
-  try {
-    const videoId = getVideoId(tab.url);
-    if (!videoId) {
-      await showStatus(tabId, '!', 'Open a YouTube video first.', '#a23d18');
-      return;
-    }
-    await showStatus(tabId, '…', 'Saving to Watch Later…', '#444444');
-    const [{ result }] = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: saveToWatchLater,
-      args: [videoId]
-    });
-    const success = result === 'Saved to Watch Later' ||
-      result === 'Already in Watch Later';
-    await showStatus(tabId, success ? '✓' : '!', result, success ? '#16774d' : '#a23d18');
-  } catch (error) {
-    console.warn('Watch Later:', error);
-    await showStatus(tabId, '!', 'Could not save. Reload the YouTube video and try again.', '#a23d18')
-      .catch(() => {});
-  } finally {
-    savingTabs.delete(tabId);
-  }
+  saveInTab(tabId, videoId)
+    .then(sendResponse, (error) => {
+      console.warn('Watch Later:', error);
+      sendResponse('Could not save. Reload the YouTube video and try again.');
+    })
+    .finally(() => savingTabs.delete(tabId));
+  return true;
 });
 
-chrome.tabs.onUpdated.addListener((tabId, change) => {
-  if (change.url) {
-    Promise.all([
-      chrome.action.setBadgeText({ tabId, text: '' }),
-      chrome.action.setTitle({ tabId, title: defaultTitle })
-    ]).catch(() => {});
-  }
-});
+async function saveInTab(tabId, videoId) {
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: saveToWatchLater,
+    args: [videoId]
+  });
+  return result;
+}
 
 function getVideoId(url) {
   if (!url) return null;
@@ -45,14 +39,6 @@ function getVideoId(url) {
   if (page.origin !== 'https://www.youtube.com' || page.pathname !== '/watch') return null;
   const id = page.searchParams.get('v');
   return /^[\w-]{11}$/.test(id ?? '') ? id : null;
-}
-
-async function showStatus(tabId, text, title, color) {
-  await Promise.all([
-    chrome.action.setBadgeText({ tabId, text }),
-    chrome.action.setBadgeBackgroundColor({ tabId, color }),
-    chrome.action.setTitle({ tabId, title })
-  ]);
 }
 
 async function saveToWatchLater(videoId) {
