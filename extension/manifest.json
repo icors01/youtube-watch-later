@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Watch Later",
+  "version": "1.0.0",
+  "description": "Save the current YouTube video to Watch Later with one click.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "Save to YouTube Watch Later"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
